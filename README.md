@@ -34,11 +34,24 @@ Requires [ZacharyZcR/vmware-mcp](https://github.com/ZacharyZcR/vmware-mcp) MCP s
 → active (running)
 ```
 
+## Verified against real MCP
+
+All tool names and parameters verified against [ZacharyZcR/vmware-mcp](https://github.com/ZacharyZcR/vmware-mcp) `server.py` — 117 tools audited. Full inventory: [docs/mcp-tools-audit.md](docs/mcp-tools-audit.md).
+
+| Audit finding | Status |
+|---------------|--------|
+| All tool names match real MCP | ✅ 117/117 |
+| Risk levels verified per tool | ✅ |
+| Guest exec requires VMware Tools check | ✅ Documented |
+| Destructive ops require confirmation | ✅ Double-confirm for delete/revert |
+
 ## What's inside
 
 ```
 ├── README.md                          ← this file
 ├── LICENSE
+├── docs/
+│   └── mcp-tools-audit.md             ← full tool inventory with risk levels
 └── skills/
     └── vmware-workstation/
         ├── SKILL.md                   ← agent instruction contract

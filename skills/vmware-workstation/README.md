@@ -35,11 +35,16 @@ And add to your OpenCode or Claude Code config:
   "mcp": {
     "vmware": {
       "type": "local",
-      "command": ["python", "-m", "vmware_mcp.server"],
+      "command": ["vmware-mcp"],
       "enabled": true
     }
   }
 }
+```
+
+**Claude Code**:
+```bash
+claude mcp add vmware-mcp -- vmware-mcp
 ```
 
 ## Requirements
@@ -84,3 +89,4 @@ MIT — see [LICENSE](LICENSE) file.
 
 - MCP backend: [ZacharyZcR/vmware-mcp](https://github.com/ZacharyZcR/vmware-mcp)
 - Skill format: inspired by [zw008/VMware-AIops](https://github.com/zw008/VMware-AIops)
+- Tool audit: [docs/mcp-tools-audit.md](../../docs/mcp-tools-audit.md) — 117 tools verified against real MCP

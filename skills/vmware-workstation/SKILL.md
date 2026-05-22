@@ -1,133 +1,165 @@
----
+﻿---
 name: vmware-workstation
-description: "Trigger: VMware Workstation, vmrun, control VMs, start VM, stop VM, snapshot, guest exec, copy to VM. Control VMware Workstation Pro VMs via vmware-mcp MCP. Snapshot before danger. Confirm destructive ops."
+description: "Trigger: VMware Workstation, vmrun, control VMs, start stop snapshot guest exec. Control VMware Workstation Pro via vmware-mcp MCP (117 tools). Snapshot before danger. Confirm destructive ops."
 license: MIT
 metadata:
   author: gentleman-programming
   version: "1.0"
+  verified-against: "ZacharyZcR/vmware-mcp server.py — 117 tools audited 2026-05-22"
 ---
 
 ## When to Use
 
-Use this skill when the user asks to:
-- List, start, stop, suspend, reset, or pause VMware Workstation VMs
-- Create, list, revert, or delete VM snapshots
-- Get a guest VM's IP address
-- Run commands or scripts inside a guest VM
-- Copy files to or from a guest VM
-- Query VM power state, tools status, or hardware config
-- Inspect VM CPUs, memory, disks, NICs, or shared folders
-- Capture a VM screenshot
+This skill activates when the user asks to interact with VMware Workstation Pro VMs.
 
-Do NOT use for vSphere/ESXi/vCenter (use `vmware-aiops` or `vmware-monitor`).
+**Triggers**: list VMs, start VM, stop VM, suspend VM, restart VM, snapshot, revert snapshot, guest IP, run command in VM, copy file to VM, VMware Tools status, VM power state, screenshot VM.
+
+**Do NOT use for**: vSphere/ESXi/vCenter (use vmware-aiops), networking-only (vmware-nsx), storage-only (vmware-storage).
 
 ## Prerequisites
 
-This skill requires **ZacharyZcR/vmware-mcp** installed as an MCP server.
+MCP server: ZacharyZcR/vmware-mcp must be installed.
 
 ```bash
 git clone https://github.com/ZacharyZcR/vmware-mcp.git ~/.tools/vmware-mcp
-cd ~/.tools/vmware-mcp
-pip install -e .
+cd ~/.tools/vmware-mcp && pip install -e .
 ```
 
-Verify the MCP server is available in the agent's MCP configuration. In OpenCode, add:
+Entry point after install: `vmware-mcp`.
 
-```jsonc
-{
-  "mcp": {
-    "vmware": {
-      "type": "local",
-      "command": ["python", "-m", "vmware_mcp.server"],
-      "enabled": true
-    }
-  }
-}
+**OpenCode config**:
+```json
+{"mcp":{"vmware":{"type":"local","command":["vmware-mcp"],"enabled":true}}}
 ```
 
-The vmrun.exe and vmcli.exe tools work immediately. REST API tools (`vm_list`, `vm_get`) require `vmrest.exe` running on localhost:8697 with credentials in env vars `VMWARE_USERNAME` and `VMWARE_PASSWORD`.
+**Claude Code**:
+```bash
+claude mcp add vmware-mcp -- vmware-mcp
+```
+
+**Without vmrest**: 97 tools (vmrun + vmcli) work immediately.
+**With vmrest running**: 117 tools total (+20 REST API tools). Start it:
+```bash
+"C:\Program Files (x86)\VMware\VMware Workstation\vmrest.exe" -C   # config
+"C:\Program Files (x86)\VMware\VMware Workstation\vmrest.exe"      # start
+```
 
 ## Hard Safety Rules
 
-**These rules CANNOT be bypassed.**
+1. **Confirm destruction.** Before: vm_delete, vmrun_delete, vmrun_stop(hard), vmrun_reset(hard), vmrun_snapshot_delete, vmrun_snapshot_revert, snapshot_delete, snapshot_revert, vmrun_kill, guest_kill, vmrun_tools_install, disk_create, disk_extend, chipset_set_*, ethernet_purge, serial_purge, sata_purge, nvme_purge, vm_folder_delete, network_portforward_delete — show the exact call and ask.
 
-1. **Confirm before destruction.** Before `vmrun_stop` (hard), `vmrun_reset` (hard), `vmrun_snapshot_delete`, `vmrun_snapshot_revert`, `vm_delete`, `vm_nic_delete`, `disk_create`, `disk_extend`, `ethernet_purge`, `serial_purge`, `sata_purge`, or `nvme_purge` — show the exact command and ask for explicit confirmation.
-2. **Snapshot before danger.** Before any destructive operation or guest command execution, suggest creating a snapshot. Use `vmrun_snapshot_take` with a descriptive name like `before-{action}-{timestamp}`.
-3. **Prefer soft stop.** Use `vmrun_stop` without `hard: true` for graceful shutdown. Only use hard stop when the VM is unresponsive.
-4. **Check Tools first.** Before guest operations (`vmrun_run`, `vmrun_copy_to`, `guest_run`), verify VMware Tools are running with `vmrun_tools_state`.
-5. **Never share secrets.** Never include VM encryption passwords, guest credentials, or host paths in skill output. Pass them as tool parameters only when the operation requires them.
-6. **No network or disk changes without approval.** Adding/removing NICs, changing port forwards, creating/extending disks, or modifying shared folders requires explicit user confirmation.
+2. **Confirm guest execution.** Before vmrun_run, vmrun_script, guest_run — show program + args. Guest ops need user/password for Windows guests with authentication.
 
-## Safe Operations (no confirmation needed)
+3. **Snapshot before danger.** Suggest vmrun_snapshot_take(vm_id, "before-{action}") before destructive ops.
 
-These are always safe and can run without asking:
+4. **Prefer soft stop.** Use vmrun_stop(vm_id) without hard:true. Only hard:true when unresponsive.
 
-| Tool | Purpose |
-|------|---------|
-| `vmrun_list` | List running VMs |
-| `vm_list` | List all VMs (needs vmrest) |
-| `vmrun_snapshot_list` | List snapshots |
-| `vmrun_tools_state` | Check VMware Tools |
-| `vmrun_guest_ip` | Get guest IP |
-| `vm_power_get` / `power_query` | Query power state |
-| `vm_get` | Get VM config details |
-| `chipset_query` | Query CPU/memory |
-| `disk_query` / `ethernet_query` | Query hardware |
-| `mks_query` | Query display state |
+5. **Check Tools first.** Always vmrun_tools_state(vm_id) before vmrun_run, vmrun_copy_to, guest_run, etc.
 
-## Decision Tree
+6. **Never leak secrets.** Pass user/password only as tool params. Never echo in chat.
 
-```
-User asks to see VMs?           → vm_list (all) or vmrun_list (running only)
-User asks to start/stop/suspend? → show plan, confirm if destructive, then execute
-User asks to run in guest?       → check Tools first, then vmrun_run
-User asks to change hardware?    → STOP, ask confirmation, suggest snapshot
-User asks to delete/revert snap? → STOP, ask confirmation twice
-```
+## Read-Only Tools (no confirmation needed)
+
+| Tool | Source | What |
+|------|--------|------|
+| vm_list | REST | All VMs (needs vmrest) |
+| vmrun_list | vmrun | Running VMs only |
+| vm_get | REST | VM config |
+| vm_power_get | REST | Power state |
+| power_query | vmcli | Power state |
+| vmrun_snapshot_list | vmrun | Snapshots |
+| snapshot_list | vmcli | Snapshots |
+| vmrun_tools_state | vmrun | Tools status |
+| tools_query | vmcli | Tools status |
+| vmrun_guest_ip | vmrun | Guest IP |
+| vm_ip_get | REST | Guest IP (needs vmrest) |
+| chipset_query | vmcli | CPU/memory |
+| disk_query | vmcli | Disks |
+| ethernet_query | vmcli | NICs |
+| mks_query | vmcli | Display |
+| vm_nic_list | REST | NICs (needs vmrest) |
+| vm_folder_list | REST | Shared folders (needs vmrest) |
+| network_list | REST | Networks (needs vmrest) |
+| vmrun_screenshot | vmrun | Screenshot |
+
+## Safe Write (no confirmation, suggest snapshot)
+
+vmrun_start, vmrun_suspend, vmrun_pause, vmrun_unpause, vmrun_snapshot_take, snapshot_take.
+
+## Destructive (MUST confirm)
+
+| Tool | What | Level |
+|------|------|:-----:|
+| vmrun_stop(hard:true) | Force off | Confirm |
+| vmrun_stop(hard:false) | Graceful shutdown | Brief confirm |
+| vmrun_reset | Reboot | Confirm |
+| power_stop, power_reset | vmcli stop/reset | Confirm |
+| vmrun_snapshot_revert | Revert snap | Double confirm |
+| snapshot_revert | Revert (vmcli) | Double confirm |
+| vmrun_snapshot_delete | Delete snap | Double confirm |
+| snapshot_delete | Delete (vmcli) | Double confirm |
+| vm_delete, vmrun_delete | Delete VM | Double confirm |
+| vmrun_run, guest_run | Guest exec | Confirm |
+| vmrun_kill, guest_kill | Kill process | Confirm |
+| vmrun_copy_to | Write to guest | Confirm |
+| vm_nic_create/delete | Modify NICs | Confirm |
+| disk_create/extend | Modify disks | Confirm |
+| vm_folder_create/delete | Shared folders | Confirm |
+| network_portforward_set/delete | Port forwards | Confirm |
 
 ## Common Workflows
 
-### List and inspect VMs
-
+### List and inspect
 ```
-→ vm_list              (all VMs, needs vmrest)
-→ vm_get {vm_id}       (details for one VM)
-→ vm_power_get {vm_id} (check if running)
-```
-
-### Safe VM control
-
-```
-→ vmrun_start {vm_id} gui:false          (headless start)
-→ vmrun_suspend {vm_id}                  (pause to disk)
-→ vmrun_stop {vm_id} hard:false          (graceful shutdown)
+vm_list → all VMs [{id, path}]. Use id as vm_id for subsequent calls.
+Fallback (no vmrest): vmrun_list → only running VMs.
+Fallback (encrypted VM): pass full .vmx path as vm_id.
 ```
 
-### Snapshot workflow
-
+### Power control
 ```
-→ vmrun_snapshot_take {vm_id} "before-change"
-→ vmrun_snapshot_list {vm_id}
-→ vmrun_snapshot_revert {vm_id} "before-change"   ← CONFIRM FIRST
-```
-
-### Guest operations
-
-```
-→ vmrun_tools_state {vm_id}              (verify Tools running)
-→ vmrun_run {vm_id} program:"cmd.exe" args:"/c dir"
-→ vmrun_copy_to {vm_id} host_path:"C:\file.txt" guest_path:"C:\file.txt"
-→ vmrun_guest_ip {vm_id}
+vmrun_start {vm_id}            # headless by default
+vmrun_suspend {vm_id}          # save to disk
+vmrun_pause {vm_id}            # pause execution
+vmrun_unpause {vm_id}          # resume
+vmrun_stop {vm_id}             # graceful shutdown (no hard:true)
 ```
 
-## Troubleshooting
+### Snapshot safety net
+```
+vmrun_snapshot_take {vm_id} "before-change"
+vmrun_snapshot_list {vm_id}
+... do work ...
+vmrun_snapshot_revert {vm_id} "before-change"   ← CONFIRM
+```
 
-- **"A password is required"**: The VM is encrypted. Start it via VMware GUI first, or remove encryption from VM Settings.
-- **Guest operations fail**: VMware Tools must be installed and running in the guest. Check with `vmrun_tools_state`.
-- **REST API tools return errors**: `vmrest.exe` may not be running. Start it: `"C:\Program Files (x86)\VMware\VMware Workstation\vmrest.exe"`.
-- **VM not found by ID**: Try passing the full `.vmx` path as `vm_id`. IDs only work when vmrest is running.
+### Guest ops (Tools required)
+```
+vmrun_tools_state {vm_id}     → verify installed + running
+vmrun_run {vm_id} program:"cmd.exe" args:"/c dir"
+vmrun_copy_to {vm_id} host_path:"C:\file.txt" guest_path:"C:\file.txt"
+vmrun_guest_ip {vm_id}        → IP if Tools running
+```
+
+## Decision Tree
+```
+See VMs?        → vm_list (all) or vmrun_list (running)
+Start/stop?     → show plan, confirm if destructive
+Run in guest?   → tools_state first, then confirm command
+Change hardware? → STOP, confirm, suggest snapshot
+Delete/revert?  → STOP, double confirm
+```
+
+## Not Supported
+- VM encryption password (-vp flag): start VM from GUI first
+- Auto-snapshot: must be requested explicitly via vmrun_snapshot_take
+- VM groups/folders: not exposed by MCP
+
+## Verified Against
+All tool names verified against ZacharyZcR/vmware-mcp server.py (commit db28d09).
+Full audit: docs/mcp-tools-audit.md
 
 ## References
-
-- [ZacharyZcR/vmware-mcp](https://github.com/ZacharyZcR/vmware-mcp) — MCP server source and tool list
-- [Broadcom vmrun docs](https://techdocs.broadcom.com/us/en/vmware-cis/desktop-hypervisors/workstation-pro/17-0/using-vmware-workstation-pro/using-the-vmrun-command-to-control-virtual-machines.html) — Official vmrun reference
+- [vmware-mcp source](https://github.com/ZacharyZcR/vmware-mcp) — MCP server, 117 tools
+- [vmrun docs](https://techdocs.broadcom.com/us/en/vmware-cis/desktop-hypervisors/workstation-pro/17-0/using-vmware-workstation-pro/using-the-vmrun-command-to-control-virtual-machines.html) — Official reference
+- [docs/mcp-tools-audit.md](docs/mcp-tools-audit.md) — Full tool inventory with risk levels
