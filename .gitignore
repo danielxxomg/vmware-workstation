@@ -18,6 +18,6 @@ venv/
 # Node
 node_modules/
 
-# Temp
-*.tmp
-*.bak
+# Skills CLI artifacts
+skills-lock.json
+.agents/

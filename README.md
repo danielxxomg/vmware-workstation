@@ -1,6 +1,6 @@
 # vmware-workstation
 
-[![Install on skills.sh](https://img.shields.io/badge/skills.sh-install-00ADD8?style=flat&logo=skillshare&logoColor=white)](https://skills.sh/gentleman-programming/vmware-workstation)
+[![Install on skills.sh](https://img.shields.io/badge/skills.sh-install-00ADD8?style=flat&logo=skillshare&logoColor=white)](https://skills.sh/danielxxomg/vmware-workstation)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows%2011-0078D6?logo=windows)](https://www.microsoft.com/windows)
 
@@ -11,7 +11,7 @@ Gives Claude Code and OpenCode safe, confirmation-gated access to VMware Worksta
 ## Quick Install
 
 ```bash
-npx skills add gentleman-programming/vmware-workstation
+npx skills add danielxxomg/vmware-workstation
 ```
 
 Then install the MCP backend:
@@ -47,23 +47,23 @@ claude mcp add vmware-mcp -- vmware-mcp
 
 ```
 > list my VMs
-→ vm_list → found: Windows 11 x64, Ubuntu 24.04
+→ vm_list → found: dev-vm, build-server
 
 > start the Ubuntu VM headless
-→ vmrun_start ubuntu gui:false → started
+→ vmrun_start dev-vm gui:false → started
 
 > create a snapshot called before-update on Windows 11
-→ vmrun_snapshot_take "windows-11" "before-update" → OK
+→ vmrun_snapshot_take "dev-vm" "before-update" → OK
 
 > run 'systemctl status nginx' in Ubuntu
 → checking VMware Tools... OK
-→ vmrun_run ubuntu program:"/bin/bash" args:"-c 'systemctl status nginx'"
+→ vmrun_run dev-vm program:"/bin/bash" args:"-c 'systemctl status nginx'"
 → active (running)
 ```
 
 ## Verified against real MCP
 
-All tool names and parameters verified against [ZacharyZcR/vmware-mcp](https://github.com/ZacharyZcR/vmware-mcp) `server.py` — 117 tools audited. Full inventory: [skills/vmware-workstation/references/mcp-tools-audit.md](skills/vmware-workstation/references/mcp-tools-audit.md).
+All tool names and parameters verified against [ZacharyZcR/vmware-mcp](https://github.com/ZacharyZcR/vmware-mcp) `server.py` — 117 tools audited. Full inventory: [skills/vmware-workstation/references/vmware-mcp-tools-audit.md](skills/vmware-workstation/references/vmware-mcp-tools-audit.md).
 
 | Audit finding | Status |
 |---------------|--------|
@@ -81,9 +81,9 @@ All tool names and parameters verified against [ZacharyZcR/vmware-mcp](https://g
     └── vmware-workstation/
         ├── SKILL.md                   ← agent instruction contract
         └── references/
-            └── mcp-tools-audit.md     ← 117-tool inventory with risk levels
+            └── vmware-mcp-tools-audit.md     ← 117-tool inventory with risk levels
 ```
 
 ## License
 
-MIT © [gentleman-programming](https://github.com/gentleman-programming)
+MIT © [danielxxomg](https://github.com/danielxxomg)
