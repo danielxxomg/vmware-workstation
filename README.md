@@ -14,7 +14,34 @@ Gives Claude Code and OpenCode safe, confirmation-gated access to VMware Worksta
 npx skills add gentleman-programming/vmware-workstation
 ```
 
-Requires [ZacharyZcR/vmware-mcp](https://github.com/ZacharyZcR/vmware-mcp) MCP server. Full setup in [skills/vmware-workstation/README.md](skills/vmware-workstation/README.md).
+Then install the MCP backend:
+
+```bash
+git clone https://github.com/ZacharyZcR/vmware-mcp.git ~/.tools/vmware-mcp
+cd ~/.tools/vmware-mcp && pip install -e .
+```
+
+Add to OpenCode (`opencode.json`):
+
+```json
+{"mcp":{"vmware":{"type":"local","command":["vmware-mcp"],"enabled":true}}}
+```
+
+Or Claude Code:
+```bash
+claude mcp add vmware-mcp -- vmware-mcp
+```
+
+**97 tools work immediately** (vmrun + vmcli). For all 117, start `vmrest.exe` on localhost:8697.
+
+## Requirements
+
+| Component | Version |
+|-----------|---------|
+| VMware Workstation Pro | 17+ |
+| Python | 3.10+ |
+| vmrun.exe / vmcli.exe | Bundled |
+| vmrest.exe (REST API) | Bundled |
 
 ## Example
 
@@ -36,7 +63,7 @@ Requires [ZacharyZcR/vmware-mcp](https://github.com/ZacharyZcR/vmware-mcp) MCP s
 
 ## Verified against real MCP
 
-All tool names and parameters verified against [ZacharyZcR/vmware-mcp](https://github.com/ZacharyZcR/vmware-mcp) `server.py` — 117 tools audited. Full inventory: [docs/mcp-tools-audit.md](docs/mcp-tools-audit.md).
+All tool names and parameters verified against [ZacharyZcR/vmware-mcp](https://github.com/ZacharyZcR/vmware-mcp) `server.py` — 117 tools audited. Full inventory: [skills/vmware-workstation/references/mcp-tools-audit.md](skills/vmware-workstation/references/mcp-tools-audit.md).
 
 | Audit finding | Status |
 |---------------|--------|
@@ -48,14 +75,13 @@ All tool names and parameters verified against [ZacharyZcR/vmware-mcp](https://g
 ## What's inside
 
 ```
-├── README.md                          ← this file
+├── README.md
 ├── LICENSE
-├── docs/
-│   └── mcp-tools-audit.md             ← full tool inventory with risk levels
 └── skills/
     └── vmware-workstation/
         ├── SKILL.md                   ← agent instruction contract
-        └── README.md                  ← human setup guide
+        └── references/
+            └── mcp-tools-audit.md     ← 117-tool inventory with risk levels
 ```
 
 ## License

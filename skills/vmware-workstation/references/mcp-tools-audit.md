@@ -93,7 +93,7 @@
 ## VMCLI Tools (works without vmrest, needs vmcli.exe)
 
 > 43 tools covering snapshots, guest ops, MKS/screenshots, chipset, disk, network, serial, SATA, NVMe, VProbes, power, and config.
-> Full list at `C:\Users\sumad\.tools\vmware-mcp\src\vmware_mcp\server.py` lines 143-224.
+> Full list at [SKILL.md](../SKILL.md) and `ZacharyZcR/vmware-mcp` `src/vmware_mcp/server.py` lines 143-224.
 
 ### Most relevant VMCLI tools
 
